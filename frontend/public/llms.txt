@@ -1,0 +1,17 @@
+# BiteMint — Enterprise Multi-Restaurant Food Delivery Platform
+
+> BiteMint is an open-source, zero-cost food delivery web platform inspired by Swiggy and Zomato. Built using React, TypeScript, Tailwind CSS, Django REST Framework, PostgreSQL, and OpenStreetMap.
+
+## Public Endpoints & Directories
+- Homepage: https://bitemint.local/
+- All Approved Restaurants: https://bitemint.local/restaurants
+- Handcrafted Menu Dishes: https://bitemint.local/products
+- Restaurant Partner Application: https://bitemint.local/restaurant/onboarding
+- Delivery Partner Application: https://bitemint.local/delivery/onboarding
+- Contact Support: https://bitemint.local/contact
+
+## Core Architectural Policies
+- Single-Restaurant Cart Rule: Customers order from one restaurant per active cart.
+- Free Geospatial Integration: OpenStreetMap raster tiles, Leaflet, Photon geocoder, and Haversine distance computations.
+- Zero-Cost Payment Simulation: Local mock payment gateway simulating success, decline, and refund processing without real financial billing.
+- Indian Postal Code Serviceability: Restricts checkout to active, verified Indian PIN codes.

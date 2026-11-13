@@ -1,0 +1,23 @@
+User-agent: *
+Allow: /
+Allow: /restaurants
+Allow: /restaurants/*
+Allow: /products
+Allow: /search
+Allow: /privacy-policy
+Allow: /terms-and-conditions
+Allow: /refund-policy
+Allow: /cookie-policy
+Allow: /contact
+
+# Private routes protected by authorization
+Disallow: /account/
+Disallow: /cart/
+Disallow: /checkout/
+Disallow: /orders/
+Disallow: /admin/
+Disallow: /restaurant/
+Disallow: /delivery/
+Disallow: /api/
+
+Sitemap: https://bitemint.local/sitemap.xml

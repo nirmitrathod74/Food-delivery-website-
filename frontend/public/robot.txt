@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Allow: /restaurants
+Allow: /products
+Allow: /search
+Disallow: /admin/
+Disallow: /restaurant/
+Disallow: /delivery/
+Disallow: /account/
+Disallow: /checkout/
+
+Sitemap: https://bitemint.local/sitemap.xml

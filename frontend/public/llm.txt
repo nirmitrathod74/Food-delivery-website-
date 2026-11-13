@@ -1,0 +1,10 @@
+# BiteMint Multi-Restaurant Food Delivery
+Summary: Production-ready multi-restaurant food delivery platform built with React, DRF, PostgreSQL, and OpenStreetMap.
+Key Routes:
+/ - Homepage
+/restaurants - Browse restaurants
+/products - Food catalog
+/restaurant/onboarding - Restaurant owner application
+/delivery/onboarding - Delivery partner registration
+/privacy-policy - Privacy policy
+/terms-and-conditions - Terms of service

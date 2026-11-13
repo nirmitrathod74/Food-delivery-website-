@@ -1,0 +1,16 @@
+{
+  "name": "BiteMint Food Delivery",
+  "short_name": "BiteMint",
+  "description": "Fresh handcrafted food delivery from approved restaurants.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAFCFA",
+  "theme_color": "#3DDC91",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
