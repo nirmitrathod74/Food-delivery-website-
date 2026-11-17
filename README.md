@@ -211,3 +211,16 @@ All tests verify:
 - Custom Cookie Consent Banner with granular controls (Necessary, Functional, Analytics, Marketing)
 - Privacy Policy, Terms & Conditions, and Refund Guidelines
 - Right to Erasure / Delete Account workflow with re-authentication and audit preservation.
+
+---
+
+## Assumptions & Architecture Notes
+- **Frontend Framework**: The frontend is built with pure, modern React 19 in plain JavaScript (`.jsx` and `.js`), completely free of TypeScript compilation overhead and Redux global state complexity.
+- **State Management**: Uses native React context and hooks (`AuthContext`, `CartContext`) with `localStorage` persistence wrapped in robust `try/catch` error boundaries.
+- **Brand Identity**: Canonical brand constant `export const BRAND_NAME = "Tiffin";` defined in `src/config/brand.js`.
+- **Currency & Taxation**: All pricing is formatted in Indian Rupee (`Intl.NumberFormat('en-IN')`) in `src/lib/money.js` with 5% GST computation for food orders and a free delivery tier on orders ₹500 and above.
+- **Backend Compatibility**: 100% of Django REST Framework (DRF) backend endpoints, database models, permissions, and request/response schemas were preserved untouched. All network communication is channeled through a typed JSDoc service layer (`src/services/*`).
+- **Design Tokens**: Anti-"AI look" restrained warm editorial palette (Canvas `#FAF8F5`, Surface `#FFFFFF`, Ink `#1E1E24`, Primary `#C0392B`, Tangerine `#E67E22`, Marigold `#D4AC0D`, Teal `#16A085`, Plum Deep `#3A1F3D`, Veg `#2E7D32`, Non-Veg `#8B2E1A`), Google Fonts Zilla Slab (600, 700) and Inter (400, 500, 600), and Lucide icons (`strokeWidth={1.75}`).
+- **Responsive Viewports**: Thoroughly verified across desktop (1280px) and compact mobile devices (360px width) with responsive bottom sheets on mobile and centered dialogs on desktop.
+
+
