@@ -92,3 +92,4 @@ Orders transition strictly through verified actor-restricted states:
 - **Security**: JWT authentication with refresh token cookies, PBKDF2 password hashing, strict Django permission classes (`IsCustomer`, `IsRestaurantOwner`, `IsDeliveryPartner`, `IsAdminUser`), rate limiting on authentication and checkout endpoints (DRF ScopedRateThrottle).
 - **Accessibility & UX**: Clean editorial UI conforming to Sauce Labs-inspired design system: pale mint (#EAF8F2) backgrounds, deep forest (#102A26) typography, vibrant green (#3DDC91) CTAs, warm yellow (#FFD95A) highlights. Full responsive coverage from 360px mobile viewport to 4K desktop screens.
 - **Reliability & Offline-Readiness**: Graceful degradation when external map tiles or routing services are slow or unreachable.
+

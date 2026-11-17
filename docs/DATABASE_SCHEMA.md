@@ -241,3 +241,4 @@ All primary keys use UUID4 (`uuid.uuid4`) to prevent ID enumeration attacks acro
 - `core_cookieconsent`: User consent state for necessary, functional, analytics, marketing cookies.
 - `support_contactenquiry`: Public contact messages for customer service inquiry review.
 - `support_supportticket`: Order-linked escalation tickets.
+

@@ -71,3 +71,4 @@ For COD orders:
    - Sets `approved_amount`
    - Sets `Refund.status = 'PROCESSED'`
    - Appends audit log and notifies the customer.
+

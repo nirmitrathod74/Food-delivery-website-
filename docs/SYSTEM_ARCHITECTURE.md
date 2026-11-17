@@ -147,3 +147,4 @@ food/
 - **Geocoding**: Photon API client with query debouncing (400ms) and local manual coordinate fallback.
 - **Routing**: Open Source Routing Machine (OSRM) HTTP API for driving polylines with Haversine mathematical straight-line fallback.
 - **Zero Cost Guarantee**: 100% free of Google Maps, Mapbox, or credit card dependencies.
+

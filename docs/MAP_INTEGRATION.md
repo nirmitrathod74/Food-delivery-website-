@@ -47,3 +47,4 @@ When calculating driving paths between Restaurant, Delivery Partner, and Custome
   `POST /api/v1/delivery/assignments/{id}/location/`
 - Validated location points are broadcasted via Django Channels / WebSockets to the customer's active order tracking view.
 - Leaflet dynamically interpolates the driver marker icon without full map re-rendering.
+

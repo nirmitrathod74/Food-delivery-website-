@@ -42,3 +42,4 @@ To support the "Delete Account" requirement:
 3. Personal Identifiable Information (first name, last name, email, phone, addresses) is anonymized (`deleted_user_<uuid>@anonymized.bitemint.local`).
 4. Order records, payment transactions, and invoices are preserved for legal and accounting audits in anonymized form.
 5. User account is deactivated (`is_active = False`).
+

@@ -144,3 +144,4 @@ All API routes are prefixed with `/api/v1/`. Requests requiring authentication r
 | `CRUD` | `/admin/coupons/` | Super Admin | Manage platform promo codes |
 | `CRUD` | `/admin/serviceable-pincodes/` | Super Admin | Manage delivery PIN codes |
 | `GET`  | `/admin/audit-logs/` | Super Admin | View security & administrative audit trails |
+

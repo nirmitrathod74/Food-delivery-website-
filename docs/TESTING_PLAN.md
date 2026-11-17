@@ -98,3 +98,4 @@ Testing is an integral component of BiteMint. All test flows (A through L) are d
 1. Viewport verification on 360px (mobile), 768px (tablet), 1280px (laptop), 1920px (desktop).
 2. No clipped text, broken layouts, or horizontal scrolling.
 3. Keyboard accessibility on search, forms, and dialogs.
+
