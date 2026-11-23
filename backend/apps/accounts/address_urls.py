@@ -5,3 +5,4 @@ router = DefaultRouter()
 router.register(r'', AddressViewSet, basename='address')
 
 urlpatterns = router.urls
+

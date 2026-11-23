@@ -82,6 +82,12 @@ class UserRole(models.Model):
         ('RESTAURANT_OWNER', 'Restaurant Owner'),
         ('DELIVERY_PARTNER', 'Delivery Partner'),
         ('ADMIN', 'Super Admin'),
+        ('OPERATIONS_ADMIN', 'Operations Admin'),
+        ('FINANCE_ADMIN', 'Finance Admin'),
+        ('SUPPORT_ADMIN', 'Support Admin'),
+        ('KITCHEN_ADMIN', 'Kitchen Onboarding Admin'),
+        ('DELIVERY_ADMIN', 'Delivery Operations Admin'),
+        ('ANALYTICS_VIEWER', 'Analytics Viewer'),
     )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -149,3 +155,4 @@ class ServiceablePincode(models.Model):
     def __str__(self):
         status = "Active" if self.is_serviceable else "Inactive"
         return f"{self.pincode} - {self.city}, {self.state} ({status})"
+
