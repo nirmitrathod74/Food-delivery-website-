@@ -66,3 +66,4 @@ class CartItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity}x {self.food_item.name}"
+
