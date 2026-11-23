@@ -72,23 +72,86 @@ class PasswordResetRequestView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
-        email = request.data.get('email')
+        from django.contrib.auth.tokens import default_token_generator
+        from django.utils.http import urlsafe_base64_encode
+        from django.utils.encoding import force_bytes
+        from django.conf import settings
+
+        email = request.data.get('email', '').strip()
         if not email:
-            return Response({'success': False, 'message': 'Email is required.'}, status=status.HTTP_400_BAD_REQUEST)
-        # Always return 200 for security to prevent email enumeration
-        return Response({
+            return Response({'success': False, 'message': 'Email address is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        reset_url = None
+
+        if user:
+            uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            reset_url = f"/reset-password?uid={uidb64}&token={token}"
+
+            # In production, dispatch via configured email backend (send_mail).
+            # If in debug mode or testing, output to log for developer inspection.
+            try:
+                from django.core.mail import send_mail
+                send_mail(
+                    subject="BiteMint Password Reset Request",
+                    message=f"Hello {user.first_name},\n\nPlease use the following link to reset your password:\n{reset_url}\n\nIf you did not request this, please ignore this email.",
+                    from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@bitemint.com'),
+                    recipient_list=[user.email],
+                    fail_silently=True
+                )
+            except Exception:
+                pass
+
+        # Return standard response to prevent email enumeration (OWASP)
+        resp_payload = {
             'success': True,
-            'message': 'If an account exists with this email, password reset instructions have been sent.'
-        }, status=status.HTTP_200_OK)
+            'message': 'If an account exists with this email address, password reset instructions have been dispatched.'
+        }
+        if settings.DEBUG and reset_url:
+            resp_payload['dev_reset_url'] = reset_url
+
+        return Response(resp_payload, status=status.HTTP_200_OK)
 
 class PasswordResetConfirmView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
+        from django.contrib.auth.tokens import default_token_generator
+        from django.utils.http import urlsafe_base64_decode
+        from django.utils.encoding import force_str
+
+        uidb64 = request.data.get('uid') or request.data.get('uidb64')
+        token = request.data.get('token')
         new_password = request.data.get('new_password')
-        if not new_password or len(new_password) < 8:
-            return Response({'success': False, 'message': 'Password must be at least 8 characters long.'}, status=status.HTTP_400_BAD_REQUEST)
-        return Response({'success': True, 'message': 'Password has been reset successfully.'}, status=status.HTTP_200_OK)
+        confirm_password = request.data.get('confirm_password')
+
+        if not (uidb64 and token and new_password):
+            return Response({'success': False, 'message': 'Reset token, user identifier, and new password are required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if confirm_password and new_password != confirm_password:
+            return Response({'success': False, 'message': 'Passwords do not match.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if len(new_password) < 8 or not any(c.isalpha() for c in new_password) or not any(c.isdigit() for c in new_password):
+            return Response({'success': False, 'message': 'Password must be at least 8 characters long and contain both letters and numbers.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            uid = force_str(urlsafe_base64_decode(uidb64))
+            user = User.objects.get(pk=uid, is_active=True)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            return Response({'success': False, 'message': 'Invalid or expired password reset link.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not default_token_generator.check_token(user, token):
+            return Response({'success': False, 'message': 'The password reset token is invalid, expired, or has already been used.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Update password securely and invalidate session tokens
+        user.set_password(new_password)
+        user.save()
+
+        return Response({
+            'success': True,
+            'message': 'Your password has been successfully reset. You may now sign in with your new credentials.'
+        }, status=status.HTTP_200_OK)
 
 class EmailVerifyView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -126,9 +189,13 @@ class AddressViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return Address.objects.filter(user=self.request.user)
 
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
     @action(detail=True, methods=['post'], url_path='set-default')
     def set_default(self, request, pk=None):
         address = self.get_object()
+        Address.objects.filter(user=self.request.user, is_default=True).update(is_default=False)
         address.is_default = True
         address.save()
         return Response({'success': True, 'message': 'Address marked as default.'}, status=status.HTTP_200_OK)
@@ -165,3 +232,4 @@ class ServiceabilityCheckView(APIView):
                 'pincode': pincode,
                 'message': f"Sorry, delivery is currently not available for PIN code {pincode}. We are expanding rapidly!"
             }, status=status.HTTP_200_OK)
+

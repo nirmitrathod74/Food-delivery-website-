@@ -13,7 +13,10 @@ urlpatterns = [
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('me/', MeView.as_view(), name='me'),
     path('password/reset/', PasswordResetRequestView.as_view(), name='password_reset'),
+    path('password-reset/', PasswordResetRequestView.as_view(), name='password_reset_alias'),
     path('password/reset/confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
+    path('password-reset-confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm_alias'),
     path('email/verify/', EmailVerifyView.as_view(), name='email_verify'),
     path('delete-account/', DeleteAccountView.as_view(), name='delete_account'),
 ]
+
