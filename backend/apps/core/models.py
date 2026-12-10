@@ -37,3 +37,4 @@ class CookieConsent(models.Model):
     def __str__(self):
         ident = self.user.email if self.user else self.anonymous_consent_id
         return f"Consent for {ident} - Necessary:{self.necessary}, Analytics:{self.analytics}"
+

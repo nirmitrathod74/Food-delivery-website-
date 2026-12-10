@@ -54,3 +54,4 @@ class ValidateCouponView(APIView):
             'discount_applied': round(discount, 2),
             'message': f"Coupon {coupon.code} applied! You save ₹{round(discount, 2)}."
         }, status=status.HTTP_200_OK)
+

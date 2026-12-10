@@ -45,3 +45,4 @@ class CouponRedemption(models.Model):
 
     def __str__(self):
         return f"{self.customer.email} used {self.coupon.code} on Order #{self.order.order_number}"
+
