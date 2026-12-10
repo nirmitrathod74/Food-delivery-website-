@@ -8,3 +8,4 @@ urlpatterns = [
     path('items/<uuid:pk>/', UpdateCartItemView.as_view(), name='update_cart_item'),
     path('clear/', ClearCartView.as_view(), name='clear_cart'),
 ]
+

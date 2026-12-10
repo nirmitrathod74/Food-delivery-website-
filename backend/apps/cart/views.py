@@ -207,3 +207,4 @@ class CheckoutPreviewView(APIView):
             'pricing': pricing,
             'coupon_applied': coupon.code if coupon else None
         }, status=status.HTTP_200_OK)
+

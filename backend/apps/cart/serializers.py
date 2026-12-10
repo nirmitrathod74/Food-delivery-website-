@@ -21,12 +21,23 @@ class CartSerializer(serializers.ModelSerializer):
     restaurant_name = serializers.CharField(source='restaurant.name', read_only=True)
     restaurant_slug = serializers.CharField(source='restaurant.slug', read_only=True)
     restaurant_id = serializers.UUIDField(source='restaurant.id', read_only=True)
+    restaurant_minimum_order = serializers.FloatField(source='restaurant.minimum_order_amount', read_only=True)
     pricing = serializers.SerializerMethodField()
 
     class Meta:
         model = Cart
-        fields = ['id', 'restaurant_id', 'restaurant_name', 'restaurant_slug', 'items', 'pricing', 'updated_at']
+        fields = [
+            'id',
+            'restaurant_id',
+            'restaurant_name',
+            'restaurant_slug',
+            'restaurant_minimum_order',
+            'items',
+            'pricing',
+            'updated_at'
+        ]
 
     def get_pricing(self, obj):
         delivery_fee = obj.restaurant.delivery_fee if obj.restaurant else 35.00
         return obj.calculate_totals(delivery_fee=delivery_fee)
+
