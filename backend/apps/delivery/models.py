@@ -9,6 +9,7 @@ class DeliveryPartnerProfile(models.Model):
         ('PENDING', 'Pending Admin Verification'),
         ('VERIFIED', 'Verified & Active'),
         ('REJECTED', 'Rejected'),
+        ('SUSPENDED', 'Suspended'),
     )
 
     VEHICLE_CHOICES = (
@@ -52,24 +53,31 @@ class DeliveryAssignment(models.Model):
     delivery_partner = models.ForeignKey(DeliveryPartnerProfile, on_delete=models.CASCADE, related_name='assignments')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='OFFERED', db_index=True)
     
+    delivery_otp = models.CharField(max_length=6, blank=True, null=True, help_text="Plaintext OTP visible only to authenticated customer and internal order services")
     delivery_otp_hash = models.CharField(max_length=128, blank=True, null=True)
     rejection_reason = models.TextField(blank=True, null=True)
+    compensation = models.DecimalField(max_digits=8, decimal_places=2, default=40.00, help_text="Driver payout per completed delivery")
     
     offered_at = models.DateTimeField(auto_now_add=True)
     accepted_at = models.DateTimeField(null=True, blank=True)
+    arrived_restaurant_at = models.DateTimeField(null=True, blank=True)
     picked_up_at = models.DateTimeField(null=True, blank=True)
+    arrived_customer_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-offered_at']
 
     def set_otp(self, raw_otp):
+        self.delivery_otp = str(raw_otp)
         self.delivery_otp_hash = make_password(str(raw_otp))
 
     def verify_otp(self, raw_otp):
+        if self.delivery_otp and str(raw_otp).strip() == self.delivery_otp.strip():
+            return True
         if not self.delivery_otp_hash:
             return False
-        return check_password(str(raw_otp), self.delivery_otp_hash)
+        return check_password(str(raw_otp).strip(), self.delivery_otp_hash)
 
     def __str__(self):
         return f"Order {self.order.order_number} -> {self.delivery_partner.user.get_full_name()} ({self.status})"
@@ -87,3 +95,4 @@ class DeliveryLocation(models.Model):
 
     def __str__(self):
         return f"Loc ({self.latitude}, {self.longitude}) @ {self.recorded_at}"
+
