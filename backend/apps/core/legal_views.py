@@ -33,3 +33,4 @@ class CookieConsentView(APIView):
                 'marketing': consent.marketing
             }
         }, status=status.HTTP_200_OK)
+
