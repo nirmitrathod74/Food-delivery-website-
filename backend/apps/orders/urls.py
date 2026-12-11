@@ -13,3 +13,4 @@ urlpatterns = [
     path('<uuid:pk>/tracking/', OrderTrackingView.as_view(), name='order_tracking'),
     path('<uuid:pk>/timeline/', OrderTimelineView.as_view(), name='order_timeline'),
 ]
+

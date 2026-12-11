@@ -60,4 +60,39 @@ class OrderStateTransitionService:
                 notes=notes or rejection_reason or ''
             )
 
+        # Broadcast real-time order update to Channels group
+        try:
+            from channels.layers import get_channel_layer
+            from asgiref.sync import async_to_sync
+            channel_layer = get_channel_layer()
+            if channel_layer:
+                active_assignment = order.delivery_assignments.filter(status__in=['ACCEPTED', 'PICKED_UP', 'DELIVERED']).first()
+                otp = active_assignment.delivery_otp if active_assignment else None
+                partner_info = None
+                if active_assignment:
+                    dp = active_assignment.delivery_partner
+                    partner_info = {
+                        'id': str(dp.id),
+                        'name': dp.user.get_full_name() or dp.user.first_name or 'Delivery Partner',
+                        'phone': dp.user.phone,
+                        'vehicle_type': dp.vehicle_type,
+                        'vehicle_number': dp.vehicle_number,
+                        'rating': float(dp.rating)
+                    }
+
+                async_to_sync(channel_layer.group_send)(
+                    f'order_{order.id}',
+                    {
+                        'type': 'order_status_update',
+                        'status': to_status,
+                        'order_id': str(order.id),
+                        'payment_status': order.payment_status,
+                        'delivery_otp': otp,
+                        'partner_info': partner_info
+                    }
+                )
+        except Exception:
+            pass
+
         return order
+
