@@ -19,10 +19,11 @@ class OrderListView(generics.ListAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        user = self.request.user
-        if user.is_staff or user.has_role('ADMIN'):
-            return Order.objects.all().select_related('customer', 'restaurant').prefetch_related('items')
-        return Order.objects.filter(customer=user).select_related('restaurant').prefetch_related('items')
+        # Strict Customer Isolation (OWASP API1:2023 BOLA prevention):
+        # A customer endpoint must ONLY return records belonging to the authenticated customer.
+        # Administrative oversight across all orders is strictly handled via the dedicated Admin API (/api/v1/admin/orders/).
+        # Any attempt to inject customer_id or user_id in query parameters is strictly ignored.
+        return Order.objects.filter(customer=self.request.user).select_related('restaurant').prefetch_related('items').order_by('-placed_at')
 
 class ActiveOrdersListView(generics.ListAPIView):
     serializer_class = OrderDetailSerializer
@@ -32,17 +33,24 @@ class ActiveOrdersListView(generics.ListAPIView):
         return Order.objects.filter(
             customer=self.request.user,
             status__in=['PLACED', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP', 'PICKED_UP', 'OUT_FOR_DELIVERY']
-        ).select_related('restaurant').prefetch_related('items')
+        ).select_related('restaurant').prefetch_related('items').order_by('-placed_at')
 
 class OrderDetailView(generics.RetrieveAPIView):
     serializer_class = OrderDetailSerializer
     permission_classes = [permissions.IsAuthenticated]
 
-    def get_queryset(self):
+    def get_object(self):
+        pk = self.kwargs.get('pk')
         user = self.request.user
-        if user.is_staff or user.has_role('ADMIN'):
-            return Order.objects.all()
-        return Order.objects.filter(customer=user)
+        order = get_object_or_404(Order, id=pk)
+        
+        # Enforce strict object-level authorization:
+        # Only the owning customer, assigned restaurant owner, or platform admin can view order details.
+        if not (order.customer == user or user.is_staff or user.has_role('ADMIN') or
+                (user.has_role('RESTAURANT_OWNER') and order.restaurant.owner == user)):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("You do not have permission to view this order.")
+        return order
 
 class CreateOrderView(APIView):
     permission_classes = [permissions.IsAuthenticated]
@@ -173,10 +181,13 @@ class CreateOrderView(APIView):
                     status='INITIATED'
                 )
 
-            # Clear cart atomically upon order creation
-            cart.items.all().delete()
-            cart.restaurant = None
-            cart.save()
+            # Clear cart atomically upon order creation for COD.
+            # For online payment, cart is preserved until payment is authorized,
+            # allowing customer to retry or modify order if payment is cancelled or declined.
+            if payment_method == 'COD':
+                cart.items.all().delete()
+                cart.restaurant = None
+                cart.save()
 
         return Response({
             'success': True,
@@ -193,7 +204,10 @@ class CancelOrderView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, pk):
-        order = get_object_or_404(Order, id=pk, customer=request.user)
+        order = get_object_or_404(Order, id=pk)
+        user = request.user
+        if not (order.customer == user or user.is_staff or user.has_role('ADMIN')):
+            return Response({'success': False, 'message': 'You do not have permission to cancel this order.'}, status=status.HTTP_403_FORBIDDEN)
         reason = request.data.get('reason', 'Customer requested cancellation')
 
         if order.status not in ['PENDING_PAYMENT', 'PLACED', 'ACCEPTED']:
@@ -223,19 +237,31 @@ class OrderTrackingView(APIView):
         user = request.user
 
         # Access check
-        if not (user.is_staff or user.has_role('ADMIN') or order.customer == user or 
+        if not (order.customer == user or user.is_staff or user.has_role('ADMIN') or 
                 (user.has_role('RESTAURANT_OWNER') and order.restaurant.owner == user)):
-            return Response({'success': False, 'message': 'Unauthorized.'}, status=status.HTTP_403_FORBIDDEN)
+            return Response({'success': False, 'message': 'You do not have permission to track this order.'}, status=status.HTTP_403_FORBIDDEN)
 
         assignment = order.delivery_assignments.filter(status__in=['ACCEPTED', 'PICKED_UP', 'DELIVERED']).first()
         
         partner_loc = None
-        if assignment and assignment.delivery_partner.current_latitude:
-            partner_loc = {
-                'latitude': float(assignment.delivery_partner.current_latitude),
-                'longitude': float(assignment.delivery_partner.current_longitude),
-                'last_update': assignment.delivery_partner.last_location_update
+        partner_info = None
+        if assignment:
+            dp = assignment.delivery_partner
+            partner_info = {
+                'id': str(dp.id),
+                'name': dp.user.get_full_name() or dp.user.first_name or 'Delivery Partner',
+                'phone': dp.user.phone,
+                'vehicle_type': dp.vehicle_type,
+                'vehicle_number': dp.vehicle_number,
+                'rating': float(dp.rating),
+                'status': assignment.status
             }
+            if dp.current_latitude and dp.current_longitude:
+                partner_loc = {
+                    'latitude': float(dp.current_latitude),
+                    'longitude': float(dp.current_longitude),
+                    'last_update': dp.last_location_update
+                }
 
         restaurant_loc = {
             'latitude': float(order.restaurant.latitude),
@@ -256,10 +282,17 @@ class OrderTrackingView(APIView):
             customer_loc['latitude'], customer_loc['longitude']
         )
 
+        delivery_otp = None
+        # Only disclose plaintext OTP to the customer or platform admin
+        if assignment and (order.customer == user or user.is_staff or user.has_role('ADMIN')):
+            delivery_otp = assignment.delivery_otp
+
         return Response({
             'order_id': str(order.id),
             'order_number': order.order_number,
             'status': order.status,
+            'delivery_otp': delivery_otp,
+            'partner_info': partner_info,
             'restaurant_location': restaurant_loc,
             'customer_location': customer_loc,
             'partner_location': partner_loc,
@@ -272,9 +305,17 @@ class OrderTimelineView(APIView):
 
     def get(self, request, pk):
         order = get_object_or_404(Order, id=pk)
+        user = request.user
+
+        # Access check
+        if not (order.customer == user or user.is_staff or user.has_role('ADMIN') or 
+                (user.has_role('RESTAURANT_OWNER') and order.restaurant.owner == user)):
+            return Response({'success': False, 'message': 'You do not have permission to view this order timeline.'}, status=status.HTTP_403_FORBIDDEN)
+
         history = order.status_history.all()
         from .serializers import OrderStatusHistorySerializer
         return Response({
             'order_number': order.order_number,
             'timeline': OrderStatusHistorySerializer(history, many=True).data
         }, status=status.HTTP_200_OK)
+

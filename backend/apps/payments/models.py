@@ -55,3 +55,51 @@ class Refund(models.Model):
 
     def __str__(self):
         return f"Refund {self.id} for Order {self.order.order_number} ({self.status})"
+
+
+class PartnerSettlement(models.Model):
+    SETTLEMENT_TYPE_CHOICES = (
+        ('RESTAURANT', 'Kitchen Partner Settlement'),
+        ('DELIVERY_PARTNER', 'Delivery Partner Settlement'),
+    )
+    STATUS_CHOICES = (
+        ('PENDING', 'Pending Approval'),
+        ('PROCESSING', 'Processing Transfer'),
+        ('COMPLETED', 'Completed & Paid'),
+        ('FAILED', 'Failed / Held'),
+    )
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    settlement_reference = models.CharField(max_length=60, unique=True, db_index=True)
+    settlement_type = models.CharField(max_length=20, choices=SETTLEMENT_TYPE_CHOICES, db_index=True)
+    restaurant = models.ForeignKey('restaurants.Restaurant', on_delete=models.CASCADE, null=True, blank=True, related_name='settlements')
+    delivery_partner = models.ForeignKey('delivery.DeliveryPartnerProfile', on_delete=models.CASCADE, null=True, blank=True, related_name='settlements')
+
+    period_start = models.DateField()
+    period_end = models.DateField()
+
+    gross_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    commission_deductions = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    tax_deductions = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    cod_collected = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    refund_deductions = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    net_payable = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING', db_index=True)
+    payout_method = models.CharField(max_length=50, default='NEFT_BANK_TRANSFER')
+    payout_account_mask = models.CharField(max_length=50, blank=True, null=True)
+    utr_number = models.CharField(max_length=100, blank=True, null=True)
+    orders_count = models.PositiveIntegerField(default=0)
+    notes = models.TextField(blank=True, null=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        partner_name = self.restaurant.name if self.restaurant else (self.delivery_partner.user.get_full_name() if self.delivery_partner else "Unknown")
+        return f"Settlement {self.settlement_reference} - {partner_name} (₹{self.net_payable}) [{self.status}]"
+
+
