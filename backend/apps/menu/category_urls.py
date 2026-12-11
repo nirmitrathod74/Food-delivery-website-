@@ -5,3 +5,4 @@ urlpatterns = [
     path('', CategoryListView.as_view(), name='category_list'),
     path('<uuid:pk>/', CategoryDetailView.as_view(), name='category_detail'),
 ]
+
