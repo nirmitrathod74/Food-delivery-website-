@@ -29,3 +29,4 @@ class NotificationMarkReadView(APIView):
         notif = get_object_or_404(Notification, id=pk, user=request.user)
         notif.mark_read()
         return Response({'success': True}, status=status.HTTP_200_OK)
+

@@ -26,7 +26,19 @@ class OrderTrackingConsumer(AsyncWebsocketConsumer):
         await self.send(text_data=json.dumps({
             'type': 'order_status_update',
             'status': event['status'],
-            'order_id': event['order_id']
+            'order_id': event['order_id'],
+            'payment_status': event.get('payment_status'),
+            'delivery_otp': event.get('delivery_otp'),
+            'partner_info': event.get('partner_info')
+        }))
+
+    async def assignment_update(self, event):
+        await self.send(text_data=json.dumps({
+            'type': 'assignment_update',
+            'order_id': event['order_id'],
+            'status': event.get('status'),
+            'delivery_otp': event.get('delivery_otp'),
+            'partner_info': event.get('partner_info')
         }))
 
     async def driver_location_update(self, event):
@@ -34,5 +46,7 @@ class OrderTrackingConsumer(AsyncWebsocketConsumer):
             'type': 'driver_location_update',
             'latitude': event['latitude'],
             'longitude': event['longitude'],
-            'order_id': event['order_id']
+            'order_id': event['order_id'],
+            'recorded_at': event.get('recorded_at')
         }))
+

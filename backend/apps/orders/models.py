@@ -95,3 +95,4 @@ class OrderStatusHistory(models.Model):
 
     def __str__(self):
         return f"Order {self.order.order_number}: {self.from_status} -> {self.to_status}"
+

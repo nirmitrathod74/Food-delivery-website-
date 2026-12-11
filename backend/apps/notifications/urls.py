@@ -5,3 +5,4 @@ urlpatterns = [
     path('', NotificationListView.as_view(), name='notification_list'),
     path('<uuid:pk>/read/', NotificationMarkReadView.as_view(), name='notification_read'),
 ]
+
