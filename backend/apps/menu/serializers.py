@@ -51,3 +51,4 @@ class MenuCategoryWithItemsSerializer(serializers.ModelSerializer):
     def get_items(self, obj):
         active_items = obj.items.filter(is_available=True)
         return FoodItemListSerializer(active_items, many=True).data
+

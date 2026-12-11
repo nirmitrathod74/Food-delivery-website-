@@ -21,7 +21,12 @@ class ProductListView(generics.ListAPIView):
 
         restaurant_slug = self.request.query_params.get('restaurant')
         if restaurant_slug:
-            queryset = queryset.filter(Q(restaurant__slug=restaurant_slug) | Q(restaurant__id=restaurant_slug))
+            import uuid
+            try:
+                uuid.UUID(str(restaurant_slug))
+                queryset = queryset.filter(Q(restaurant__slug=restaurant_slug) | Q(restaurant__id=restaurant_slug))
+            except (ValueError, AttributeError, TypeError):
+                queryset = queryset.filter(restaurant__slug=restaurant_slug)
 
         category_id = self.request.query_params.get('category')
         if category_id:
@@ -69,9 +74,21 @@ class ProductDetailView(generics.RetrieveAPIView):
 
     def get_object(self):
         lookup = self.kwargs.get('slug')
+        import uuid
+        is_uuid = False
         try:
-            return self.get_queryset().get(Q(slug=lookup) | Q(id=lookup))
-        except Exception:
+            uuid.UUID(str(lookup))
+            is_uuid = True
+        except (ValueError, AttributeError, TypeError):
+            is_uuid = False
+
+        qs = self.get_queryset()
+        try:
+            if is_uuid:
+                return qs.get(Q(id=lookup) | Q(slug=lookup))
+            else:
+                return qs.get(slug=lookup)
+        except FoodItem.DoesNotExist:
             from django.http import Http404
             raise Http404("Product not found")
 
@@ -83,7 +100,12 @@ class CategoryListView(generics.ListAPIView):
         queryset = MenuCategory.objects.filter(is_active=True, restaurant__approval_status='APPROVED')
         restaurant_slug = self.request.query_params.get('restaurant')
         if restaurant_slug:
-            queryset = queryset.filter(Q(restaurant__slug=restaurant_slug) | Q(restaurant__id=restaurant_slug))
+            import uuid
+            try:
+                uuid.UUID(str(restaurant_slug))
+                queryset = queryset.filter(Q(restaurant__slug=restaurant_slug) | Q(restaurant__id=restaurant_slug))
+            except (ValueError, AttributeError, TypeError):
+                queryset = queryset.filter(restaurant__slug=restaurant_slug)
         return queryset
 
 class CategoryDetailView(generics.RetrieveAPIView):
@@ -99,11 +121,20 @@ class OwnerMenuCategoryListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsRestaurantOwner]
 
     def get_queryset(self):
-        return MenuCategory.objects.filter(restaurant__owner=self.request.user)
+        qs = MenuCategory.objects.filter(restaurant__owner=self.request.user)
+        restaurant_id = self.request.query_params.get('restaurant_id')
+        if restaurant_id:
+            qs = qs.filter(restaurant_id=restaurant_id)
+        return qs
 
     def perform_create(self, serializer):
         restaurant_id = self.request.data.get('restaurant')
-        restaurant = Restaurant.objects.get(id=restaurant_id, owner=self.request.user)
+        if restaurant_id:
+            restaurant = Restaurant.objects.filter(id=restaurant_id, owner=self.request.user).first()
+        else:
+            restaurant = Restaurant.objects.filter(owner=self.request.user).first()
+        if not restaurant:
+            raise serializers.ValidationError({"restaurant": "No restaurant owned by this partner."})
         serializer.save(restaurant=restaurant)
 
 class OwnerMenuCategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -113,16 +144,43 @@ class OwnerMenuCategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_queryset(self):
         return MenuCategory.objects.filter(restaurant__owner=self.request.user)
 
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        if instance.items.count() > 0:
+            return Response(
+                {"error": f"Cannot delete category '{instance.name}' because it contains {instance.items.count()} dishes. Please reassign or delete the dishes first."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        return super().destroy(request, *args, **kwargs)
+
 class OwnerFoodItemListCreateView(generics.ListCreateAPIView):
     serializer_class = FoodItemDetailSerializer
     permission_classes = [IsRestaurantOwner]
 
     def get_queryset(self):
-        return FoodItem.objects.filter(restaurant__owner=self.request.user).select_related('category', 'restaurant')
+        qs = FoodItem.objects.filter(restaurant__owner=self.request.user).select_related('category', 'restaurant')
+        category_id = self.request.query_params.get('category_id')
+        if category_id:
+            qs = qs.filter(category_id=category_id)
+        is_available = self.request.query_params.get('is_available')
+        if is_available is not None:
+            if is_available.lower() == 'true':
+                qs = qs.filter(is_available=True)
+            elif is_available.lower() == 'false':
+                qs = qs.filter(is_available=False)
+        search = self.request.query_params.get('search', '').strip()
+        if search:
+            qs = qs.filter(Q(name__icontains=search) | Q(description__icontains=search))
+        return qs
 
     def perform_create(self, serializer):
         restaurant_id = self.request.data.get('restaurant')
-        restaurant = Restaurant.objects.get(id=restaurant_id, owner=self.request.user)
+        if restaurant_id:
+            restaurant = Restaurant.objects.filter(id=restaurant_id, owner=self.request.user).first()
+        else:
+            restaurant = Restaurant.objects.filter(owner=self.request.user).first()
+        if not restaurant:
+            raise serializers.ValidationError({"restaurant": "No restaurant owned by this partner."})
         serializer.save(restaurant=restaurant)
 
 class OwnerFoodItemDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -131,6 +189,15 @@ class OwnerFoodItemDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return FoodItem.objects.filter(restaurant__owner=self.request.user)
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        # Protect historical orders
+        if hasattr(instance, 'orderitem_set') and instance.orderitem_set.exists():
+            instance.is_available = False
+            instance.save()
+            return Response({"success": True, "message": "Dish has historical order records and has been archived (marked out of stock)."}, status=status.HTTP_200_OK)
+        return super().destroy(request, *args, **kwargs)
 
 class OwnerFoodItemAvailabilityToggleView(APIView):
     permission_classes = [IsRestaurantOwner]
@@ -147,3 +214,4 @@ class OwnerFoodItemAvailabilityToggleView(APIView):
             'is_available': item.is_available,
             'message': f"Item is now {'In Stock' if item.is_available else 'Out of Stock'}."
         }, status=status.HTTP_200_OK)
+
