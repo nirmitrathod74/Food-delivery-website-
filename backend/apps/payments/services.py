@@ -35,6 +35,16 @@ class MockPaymentProvider:
                     notes='Simulated online payment authorized.'
                 )
 
+                # Clear cart upon verified payment authorization
+                from apps.cart.models import Cart
+                try:
+                    user_cart = Cart.objects.get(customer=order.customer)
+                    user_cart.items.all().delete()
+                    user_cart.restaurant = None
+                    user_cart.save()
+                except Cart.DoesNotExist:
+                    pass
+
             elif outcome == 'FAILED':
                 tx.status = 'FAILED'
                 tx.response_metadata = {

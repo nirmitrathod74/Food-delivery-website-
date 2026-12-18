@@ -4,3 +4,4 @@ from .views import CuisineListView
 urlpatterns = [
     path('', CuisineListView.as_view(), name='cuisine_list'),
 ]
+
