@@ -33,11 +33,30 @@ class SupportTicket(models.Model):
         ('CLOSED', 'Closed'),
     )
 
+    CATEGORY_CHOICES = (
+        ('DELIVERY', 'Delivery Issue'),
+        ('PAYMENT', 'Payment Issue'),
+        ('FOOD_QUALITY', 'Food Quality'),
+        ('MISSING_ITEMS', 'Missing Items'),
+        ('RESTAURANT', 'Restaurant Complaint'),
+        ('ACCOUNT', 'Account Issue'),
+        ('GENERAL', 'General Inquiry'),
+    )
+
+    PRIORITY_CHOICES = (
+        ('LOW', 'Low'),
+        ('NORMAL', 'Normal'),
+        ('HIGH', 'High'),
+        ('URGENT', 'Urgent'),
+    )
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='support_tickets')
     order = models.ForeignKey(Order, on_delete=models.SET_NULL, null=True, blank=True, related_name='support_tickets')
     subject = models.CharField(max_length=200)
     description = models.TextField()
+    category = models.CharField(max_length=30, choices=CATEGORY_CHOICES, default='GENERAL')
+    priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default='NORMAL')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='OPEN')
     assigned_admin = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_tickets')
     created_at = models.DateTimeField(auto_now_add=True)

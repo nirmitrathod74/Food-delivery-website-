@@ -23,6 +23,15 @@ def custom_exception_handler(exc, context):
                 custom_data['message'] = str(response.data['detail'])
             elif 'message' in response.data:
                 custom_data['message'] = str(response.data['message'])
+            elif 'non_field_errors' in response.data and response.data['non_field_errors']:
+                custom_data['message'] = str(response.data['non_field_errors'][0])
+            elif response.data:
+                first_key = next(iter(response.data))
+                val = response.data[first_key]
+                if isinstance(val, list) and val:
+                    custom_data['message'] = f"{first_key}: {val[0]}"
+                else:
+                    custom_data['message'] = f"{first_key}: {val}"
         elif isinstance(response.data, list) and len(response.data) > 0:
             custom_data['message'] = str(response.data[0])
 
@@ -37,3 +46,4 @@ def custom_exception_handler(exc, context):
         'message': 'An unexpected server error occurred. Please try again later.',
         'errors': None
     }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+

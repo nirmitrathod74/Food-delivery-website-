@@ -43,9 +43,19 @@ class SupportTicketCreateView(APIView):
         if not (subject and description):
             return Response({'success': False, 'message': 'Subject and description are required.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        order = None
+        if order_id:
+            from apps.orders.models import Order
+            order = Order.objects.filter(id=order_id, customer=request.user).first()
+            if not order:
+                return Response({
+                    'success': False,
+                    'message': 'Invalid order reference or order does not belong to you.'
+                }, status=status.HTTP_403_FORBIDDEN)
+
         ticket = SupportTicket.objects.create(
             customer=request.user,
-            order_id=order_id if order_id else None,
+            order=order,
             subject=subject,
             description=description
         )
@@ -55,3 +65,4 @@ class SupportTicketCreateView(APIView):
             'message': 'Support ticket opened.',
             'ticket_id': str(ticket.id)
         }, status=status.HTTP_201_CREATED)
+
