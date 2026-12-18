@@ -21,3 +21,4 @@ class Review(models.Model):
 
     def __str__(self):
         return f"{self.customer.get_full_name()} -> {self.restaurant.name}: {self.rating}★"
+

@@ -55,3 +55,4 @@ class RestaurantReviewsListView(generics.ListAPIView):
             'created_at': r.created_at
         } for r in reviews]
         return Response(data, status=status.HTTP_200_OK)
+
