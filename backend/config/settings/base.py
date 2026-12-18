@@ -186,8 +186,29 @@ SIMPLE_JWT = {
 }
 
 # CORS Settings
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOWED_ORIGINS = [
+    origin.strip() for origin in os.environ.get(
+        'CORS_ALLOWED_ORIGINS',
+        'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000'
+    ).split(',') if origin.strip()
+]
 CORS_ALLOW_CREDENTIALS = True
+
+from corsheaders.defaults import default_headers, default_methods
+CORS_ALLOW_HEADERS = list(default_headers) + [
+    'accept-encoding',
+    'cache-control',
+]
+CORS_ALLOW_METHODS = list(default_methods)
+
+# CSRF Trusted Origins for frontend development & authentication
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip() for origin in os.environ.get(
+        'CSRF_TRUSTED_ORIGINS',
+        'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000'
+    ).split(',') if origin.strip()
+]
 
 # Spectacular OpenAPI Documentation
 SPECTACULAR_SETTINGS = {
@@ -207,3 +228,8 @@ CHANNEL_LAYERS = {
 # Email Backend (Console for zero-cost dev)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_FROM_EMAIL = 'no-reply@bitemint.local'
+
+# Delivery partner payout per completed delivery trip (Configurable)
+DELIVERY_PAYOUT_PER_TRIP = float(os.environ.get('DELIVERY_PAYOUT_PER_TRIP', 40.00))
+
+

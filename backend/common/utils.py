@@ -36,3 +36,4 @@ def generate_order_number():
     date_str = datetime.now().strftime("%Y%m%d")
     random_suffix = ''.join(random.choices(string.ascii_uppercase + string.digits, k=4))
     return f"BM-{date_str}-{random_suffix}"
+
