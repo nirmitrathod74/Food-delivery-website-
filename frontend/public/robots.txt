@@ -20,4 +20,5 @@ Disallow: /restaurant/
 Disallow: /delivery/
 Disallow: /api/
 
-Sitemap: https://bitemint.local/sitemap.xml
+Sitemap: https://tiffin.in/sitemap.xml
+

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <!-- Stylized Geometric T Mark for Tiffin -->
+  <!-- Left Top Wing -->
+  <path d="M 32 40 L 96 40 L 84 84 L 32 84 Z" fill="#0EA5E9" />
+  <!-- Center Core & Right Wing -->
+  <path d="M 96 40 L 168 40 L 168 84 L 116 84 Z" fill="#38BDF8" />
+  <!-- Left Stem Facet -->
+  <path d="M 84 84 L 100 84 L 100 168 L 84 152 Z" fill="#294F74" />
+  <!-- Main Vertical Stem -->
+  <path d="M 100 84 L 116 84 L 116 168 L 100 168 Z" fill="#3B73A5" />
+  <!-- Dynamic diagonal accent slit -->
+  <polygon points="96,40 106,40 94,84 84,84" fill="#7DD3FC" opacity="0.9" />
+</svg>

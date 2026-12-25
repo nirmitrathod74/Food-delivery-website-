@@ -1,5 +1,5 @@
-# BiteMint Multi-Restaurant Food Delivery
-Summary: Production-ready multi-restaurant food delivery platform built with React, DRF, PostgreSQL, and OpenStreetMap.
+# Tiffin Multi-Restaurant Food Delivery
+Summary: Production-ready multi-restaurant food delivery platform built with React, DRF, PostgreSQL/SQLite, Channels, and OpenStreetMap.
 Key Routes:
 / - Homepage
 /restaurants - Browse restaurants
@@ -8,3 +8,4 @@ Key Routes:
 /delivery/onboarding - Delivery partner registration
 /privacy-policy - Privacy policy
 /terms-and-conditions - Terms of service
+

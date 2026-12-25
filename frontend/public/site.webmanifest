@@ -1,11 +1,11 @@
 {
-  "name": "BiteMint Food Delivery",
-  "short_name": "BiteMint",
+  "name": "Tiffin Food Delivery",
+  "short_name": "Tiffin",
   "description": "Fresh handcrafted food delivery from approved restaurants.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAFCFA",
-  "theme_color": "#3DDC91",
+  "background_color": "#FFFCF8",
+  "theme_color": "#3B73A5",
   "icons": [
     {
       "src": "/favicon.svg",
@@ -14,3 +14,4 @@
     }
   ]
 }
+
