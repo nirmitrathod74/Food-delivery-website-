@@ -96,7 +96,7 @@ def test_flow_a_customer_registration_and_login(api_client):
         'email': 'new.user@bitemint.local',
         'password': 'WrongPassword123!'
     })
-    assert bad_login.status_code == 400
+    assert bad_login.status_code == 401
 
 # Flow B: Restaurant Discovery
 @pytest.mark.django_db
